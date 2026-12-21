@@ -488,7 +488,14 @@ const message = new Message({
   },
   onWritable() {
     if (phoneRequestSent) return;
-    phoneRequestSent = true;
-    this.write(new Map([["REQUEST_PHONE_DATA", 1]]));
+    // Alloy can call this while its own startup message is still in the
+    // outbox, and the write then throws. The companion sends phone data when
+    // it connects anyway, so a refused request is safe to drop.
+    try {
+      this.write(new Map([["REQUEST_PHONE_DATA", 1]]));
+      phoneRequestSent = true;
+    }
+    catch (error) {
+    }
   }
 });

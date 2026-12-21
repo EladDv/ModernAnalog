@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- Fixed an Alloy `output_begin failed` crash at startup when the watch's phone
+  data request met a busy AppMessage outbox.
+
 ## [1.0.3] - 2026-07-17
 
 ### Fixed
