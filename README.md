@@ -8,6 +8,10 @@ Modern Analog is a configurable hybrid digital watchface for Pebble Time 2 and P
 
 ![Modern Analog default-color overview](assets/screenshots/contact-sheet.png)
 
+### Pebble Round 2
+
+![Modern Analog on Pebble Round 2](assets/screenshots/gabbro/contact-sheet.png)
+
 ## Features
 
 - Large, glanceable digital time with a centered date
@@ -103,6 +107,7 @@ src/pkjs/          PebbleKit JS companion, weather, battery, and settings UI
 src/c/             Small native bridge for Pebble Health data
 test/              Companion settings validation tests
 assets/screenshots/ Release screenshots captured from the Emery emulator
+assets/screenshots/gabbro/ Release screenshots captured from the Gabbro emulator
 ```
 
 ## Inspiration and credits
