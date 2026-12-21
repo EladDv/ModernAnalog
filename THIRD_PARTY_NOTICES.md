@@ -15,7 +15,7 @@ The complete license text is included as [licenses/OFL-1.1.txt](licenses/OFL-1.1
 
 - Project: [Material Design Icons](https://github.com/Templarian/MaterialDesign-Webfont)
 - Copyright: Pictogrammers contributors
-- Bundled glyphs: watch variant and Bluetooth off
+- Bundled glyphs: watch, watch variant and Bluetooth off
 - Font and icon license: Apache License 2.0
 
 The complete Apache License 2.0 text is included in this repository as [LICENSE](LICENSE).

@@ -1,6 +1,6 @@
 # Modern Analog
 
-Modern Analog is a configurable hybrid digital watchface for Pebble Time 2. It keeps the visual rhythm of a classic clock face without using hands: the current hour is highlighted in white, while a red minute rim advances around the edge of the display.
+Modern Analog is a configurable hybrid digital watchface for Pebble Time 2 and Pebble Round 2. It keeps the visual rhythm of a classic clock face without using hands: the current hour is highlighted in white, while a red minute rim advances around the edge of the display.
 
 ## Preview
 
@@ -14,19 +14,19 @@ Modern Analog is a configurable hybrid digital watchface for Pebble Time 2. It k
 - Twelve clock numerals and 60 edge-to-edge minute ticks
 - White current-hour highlight and red elapsed-minute rim
 - Weather from Open-Meteo, with the latest successful reading cached for offline use
-- Heart rate and daily step count from Pebble Health
+- Heart rate and daily step count from Pebble Health (heart rate on Pebble Time 2 only)
 - Five-segment watch and phone battery gauges
 - Bluetooth-disconnect indicator and a double vibration when the phone connection drops
 - Independent content and color settings for all four corner positions
 
-Modern Analog currently targets **Pebble Time 2 (Emery)** and uses Alloy/Moddable JavaScript for the watch-side interface.
+Modern Analog targets **Pebble Time 2 (Emery)** and **Pebble Round 2 (Gabbro)** and uses Alloy/Moddable JavaScript for the watch-side interface. On Pebble Round 2 the minute rim and numerals follow the circular edge, and the time, date, and corner content keep the Pebble Time 2 pixel layout, centered. Both displays are about 200 PPI, so the text is the same physical size on both watches.
 
 ## Default layout
 
 | Position | Content |
 | --- | --- |
 | Top left | Weather glyph, temperature, and condition |
-| Top right | Heart rate and steps |
+| Top right | Heart rate and steps (steps on Pebble Round 2) |
 | Bottom left | Watch battery |
 | Bottom right | Phone battery or Bluetooth-off indicator |
 
@@ -34,7 +34,7 @@ The default palette is black (`#000000`) for the background, white (`#FFFFFF`) f
 
 Open the watchface settings in the Pebble mobile app to customize:
 
-- Top-left and top-right content: weather, combined health, steps, or heart rate
+- Top-left and top-right content: weather, combined health, steps, or heart rate. Pebble Round 2 has no heart-rate sensor, so it offers weather or steps, and a saved heart-rate choice shows steps.
 - Bottom-left and bottom-right content: watch battery or phone battery
 - Temperature units: Celsius, Fahrenheit, or Kelvin
 - Time display: 24-hour or 12-hour with AM/PM
@@ -53,15 +53,15 @@ Phone battery availability depends on the Battery Status API exposed by the Pebb
 
 ## Privacy
 
-Modern Analog does not use accounts, analytics, advertising, or API keys. The companion requests the phone's location only to fetch local weather from Open-Meteo. Coordinates are sent directly to Open-Meteo and are not stored by the watchface; only the latest temperature, condition, and update time are cached locally. Phone and watch battery values, heart rate, and step count remain on the paired phone and watch.
+Modern Analog does not use accounts, analytics, advertising, or API keys. The app declares only two phone permissions: Location, and Internet access limited to `api.open-meteo.com`. The companion requests the phone's location only to fetch local weather from Open-Meteo. Coordinates are sent directly to Open-Meteo and are not stored by the watchface; only the latest temperature, condition, and update time are cached locally. Phone and watch battery values, heart rate, and step count remain on the paired phone and watch.
 
 ## Build and install
 
 Prerequisites:
 
-- Pebble SDK with Emery support (tested with SDK 4.17)
+- Pebble SDK with Emery and Gabbro support (tested with SDK 4.44)
 - Node.js and npm
-- An Emery emulator or Pebble Time 2 reachable by the Pebble CLI
+- An Emery or Gabbro emulator, or a Pebble Time 2 or Pebble Round 2 reachable by the Pebble CLI
 
 Install the locked dependencies, verify the source, and build the watchface:
 
@@ -85,7 +85,8 @@ For a clean release build, run `npm run release`.
 Install it in the emulator:
 
 ```sh
-pebble install --emulator emery
+pebble install --emulator emery    # Pebble Time 2
+pebble install --emulator gabbro   # Pebble Round 2
 ```
 
 Or install it on a connected device:

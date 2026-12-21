@@ -8,6 +8,12 @@ var WEATHER_CACHE_KEY = 'modern-analog-weather-cache';
 var WEATHER_MAX_AGE = 30 * 60 * 1000;
 var WEATHER_REQUEST_TIMEOUT = 15 * 1000;
 
+// Pebble Round 2 (gabbro) has no heart-rate sensor.
+function watchHasHeartRate() {
+  var watch = typeof Pebble.getActiveWatchInfo === 'function' ? Pebble.getActiveWatchInfo() : null;
+  return !watch || watch.platform !== 'gabbro';
+}
+
 function loadSettings() {
   var saved = {};
   try {
@@ -15,7 +21,7 @@ function loadSettings() {
   } catch (error) {
     console.log('Could not load settings: ' + error);
   }
-  return settingsSchema.sanitizeSettings(saved);
+  return settingsSchema.sanitizeSettings(saved, watchHasHeartRate());
 }
 
 function escapeHtml(value) {
@@ -24,6 +30,7 @@ function escapeHtml(value) {
 }
 
 function configurationHtml(settings) {
+  var topSlotOptions = settingsSchema.topSlotOptions(watchHasHeartRate());
   var fields = '';
   clayConfig.forEach(function(section) {
     if (section.type !== 'section') { return; }
@@ -33,7 +40,7 @@ function configurationHtml(settings) {
       fields += '<label><span>' + escapeHtml(item.label) + '</span>';
       if (item.type === 'select') {
         fields += '<select name="' + item.messageKey + '">';
-        item.options.forEach(function(option) {
+        (item.options === settingsSchema.TOP_SLOT_OPTIONS ? topSlotOptions : item.options).forEach(function(option) {
           fields += '<option value="' + option.value + '"' +
             (Number(value) === Number(option.value) ? ' selected' : '') + '>' +
             escapeHtml(option.label) + '</option>';
@@ -71,7 +78,8 @@ Pebble.addEventListener('showConfiguration', function() {
 Pebble.addEventListener('webviewclosed', function(event) {
   if (!event || !event.response) { return; }
   try {
-    var settings = settingsSchema.sanitizeSettings(JSON.parse(decodeURIComponent(event.response)));
+    var settings = settingsSchema.sanitizeSettings(JSON.parse(decodeURIComponent(event.response)),
+      watchHasHeartRate());
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
     sendMessage(settingsSchema.toMessage(settings));
   } catch (error) {

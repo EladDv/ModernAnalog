@@ -40,6 +40,10 @@ var DEFAULTS = {
   COLOR_BOTTOM_RIGHT: '0055FF'
 };
 
+// Pebble Round 2 has no heart-rate sensor: these slots become Steps there.
+var STEPS_SLOT_TYPE = 3;
+var HEART_RATE_SLOT_TYPES = [2, 4];
+
 var TOP_SLOT_TYPES = TOP_SLOT_OPTIONS.map(function(option) { return option.value; });
 var BOTTOM_SLOT_TYPES = BOTTOM_SLOT_OPTIONS.map(function(option) { return option.value; });
 var SETTING_KEYS = Object.keys(DEFAULTS);
@@ -60,12 +64,23 @@ function selectValue(value, allowed, fallback) {
   return allowed.indexOf(numericValue) >= 0 ? numericValue : fallback;
 }
 
-function sanitizeSettings(input) {
+function topSlotOptions(hasHeartRate) {
+  return TOP_SLOT_OPTIONS.filter(function(option) {
+    return hasHeartRate !== false || HEART_RATE_SLOT_TYPES.indexOf(option.value) < 0;
+  });
+}
+
+function topSlotValue(value, fallback, hasHeartRate) {
+  var type = selectValue(value, TOP_SLOT_TYPES, fallback);
+  return hasHeartRate === false && HEART_RATE_SLOT_TYPES.indexOf(type) >= 0 ? STEPS_SLOT_TYPE : type;
+}
+
+function sanitizeSettings(input, hasHeartRate) {
   var source = input && typeof input === 'object' ? input : {};
   var settings = {};
 
-  settings.TOP_LEFT_TYPE = selectValue(source.TOP_LEFT_TYPE, TOP_SLOT_TYPES, DEFAULTS.TOP_LEFT_TYPE);
-  settings.TOP_RIGHT_TYPE = selectValue(source.TOP_RIGHT_TYPE, TOP_SLOT_TYPES, DEFAULTS.TOP_RIGHT_TYPE);
+  settings.TOP_LEFT_TYPE = topSlotValue(source.TOP_LEFT_TYPE, DEFAULTS.TOP_LEFT_TYPE, hasHeartRate);
+  settings.TOP_RIGHT_TYPE = topSlotValue(source.TOP_RIGHT_TYPE, DEFAULTS.TOP_RIGHT_TYPE, hasHeartRate);
   settings.BOTTOM_LEFT_TYPE = selectValue(source.BOTTOM_LEFT_TYPE, BOTTOM_SLOT_TYPES, DEFAULTS.BOTTOM_LEFT_TYPE);
   settings.BOTTOM_RIGHT_TYPE = selectValue(source.BOTTOM_RIGHT_TYPE, BOTTOM_SLOT_TYPES, DEFAULTS.BOTTOM_RIGHT_TYPE);
   settings.TEMPERATURE_UNIT = selectValue(source.TEMPERATURE_UNIT, [0, 1, 2], DEFAULTS.TEMPERATURE_UNIT);
@@ -93,6 +108,7 @@ module.exports = {
   TIME_FORMAT_OPTIONS: TIME_FORMAT_OPTIONS,
   DEFAULTS: DEFAULTS,
   SETTING_KEYS: SETTING_KEYS,
+  topSlotOptions: topSlotOptions,
   sanitizeSettings: sanitizeSettings,
   toMessage: toMessage
 };

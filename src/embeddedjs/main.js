@@ -7,6 +7,14 @@ import parseBMF from "commodetto/parseBMF";
 import parseRLE from "commodetto/parseRLE";
 
 const render = new Poco(screen, { displayListLength: 24576 });
+// Pebble Round 2 has a 260 px circular display. Its dial follows the circular
+// edge, while the center content keeps Pebble Time 2's 200x228 pixel layout,
+// centered. Both screens are about 200 PPI, so text keeps its physical size.
+const ROUND = Boolean(screen.round);
+const LAYOUT_WIDTH = ROUND ? 200 : render.width;
+const LAYOUT_HEIGHT = ROUND ? 228 : render.height;
+// Pebble Round 2 has no heart-rate sensor, so its heart-rate slots show steps.
+const HAS_HEART_RATE = !ROUND;
 const timeFont = new render.Font("Bitham-Bold", 42);
 const dateFont = new render.Font("Gothic-Bold", 18);
 const hourFont = new render.Font("Gothic-Bold", 18);
@@ -118,6 +126,12 @@ function sanitizeSettings() {
   if (Number(settings.TOP_RIGHT_TYPE) < SLOT_TYPE.WEATHER ||
       Number(settings.TOP_RIGHT_TYPE) > SLOT_TYPE.HEART_RATE)
     settings.TOP_RIGHT_TYPE = DEFAULT_SETTINGS.TOP_RIGHT_TYPE;
+  if (!HAS_HEART_RATE) {
+    ["TOP_LEFT_TYPE", "TOP_RIGHT_TYPE"].forEach(key => {
+      if (Number(settings[key]) === SLOT_TYPE.HEALTH || Number(settings[key]) === SLOT_TYPE.HEART_RATE)
+        settings[key] = SLOT_TYPE.STEPS;
+    });
+  }
   if (Number(settings.BOTTOM_LEFT_TYPE) < SLOT_TYPE.WATCH_BATTERY ||
       Number(settings.BOTTOM_LEFT_TYPE) > SLOT_TYPE.PHONE_BATTERY)
     settings.BOTTOM_LEFT_TYPE = DEFAULT_SETTINGS.BOTTOM_LEFT_TYPE;
@@ -186,6 +200,10 @@ function refreshHealth() {
   }
 }
 
+function layoutY(fraction) {
+  return (render.height - LAYOUT_HEIGHT) / 2 + LAYOUT_HEIGHT * fraction;
+}
+
 function isInsideDial(x, y, inset, radius, edgeToEdge) {
   const left = edgeToEdge ? 0 : inset;
   const top = edgeToEdge ? 0 : inset;
@@ -201,25 +219,28 @@ function isInsideDial(x, y, inset, radius, edgeToEdge) {
 }
 
 // All dial elements advance by clock angle. The ray is intersected with the
-// rounded screen edge, and its inverse vector always points to the watch
-// center. Every fifth minute sample therefore shares a ray with an hour label.
+// rounded or circular screen edge, and its inverse vector always points to the
+// watch center. Every fifth minute sample therefore shares a ray with an hour label.
 function dialSample(index, count, edgeToEdge) {
   const centerX = render.width / 2;
   const centerY = render.height / 2;
   const angle = index * Math.PI * 2 / count;
   const directionX = Math.sin(angle);
   const directionY = -Math.cos(angle);
-  const inset = render.width * 0.025;
-  const radius = Math.min(render.width, render.height) * 0.08;
+  const inset = LAYOUT_WIDTH * 0.025;
   let inside = 0;
-  let outside = Math.max(render.width, render.height);
 
-  // Binary search keeps the same math for straight edges and rounded corners.
-  for (let pass = 0; pass < 12; pass++) {
-    const distance = (inside + outside) / 2;
-    if (isInsideDial(centerX + directionX * distance,
-      centerY + directionY * distance, inset, radius, edgeToEdge)) inside = distance;
-    else outside = distance;
+  if (ROUND) inside = centerX - (edgeToEdge ? 1 : inset);
+  else {
+    const radius = Math.min(render.width, render.height) * 0.08;
+    let outside = Math.max(render.width, render.height);
+    // Binary search keeps the same math for straight edges and rounded corners.
+    for (let pass = 0; pass < 12; pass++) {
+      const distance = (inside + outside) / 2;
+      if (isInsideDial(centerX + directionX * distance,
+        centerY + directionY * distance, inset, radius, edgeToEdge)) inside = distance;
+      else outside = distance;
+    }
   }
 
   return {
@@ -277,7 +298,7 @@ function drawMinuteRim(minuteNow, clockColor, progressColor) {
 function drawHours(activeHour, clockColor, textColor) {
   for (let hour = 0; hour < 12; hour++) {
     const point = dialSample(hour, 12, false);
-    const inset = hour % 3 === 0 ? 20 : 24;
+    const inset = ROUND || hour % 3 === 0 ? 20 : 24;
     drawCentered(String(hour || 12), hourFont, hour === activeHour ? textColor : clockColor,
       Math.round(point.x + point.nx * inset),
       Math.round(point.y + point.ny * inset - hourFont.height / 2));
@@ -289,7 +310,7 @@ function drawTime(now, color) {
   const hour = twelveHour ? (now.getHours() % 12 || 12) : now.getHours();
   const hourText = twelveHour ? String(hour) : String(hour).padStart(2, "0");
   const time = hourText + ":" + String(now.getMinutes()).padStart(2, "0");
-  const y = render.height * 0.419;
+  const y = layoutY(0.419);
   if (!twelveHour) {
     drawCentered(time, timeFont, color, render.width / 2, y);
     return;
@@ -305,12 +326,16 @@ function drawTime(now, color) {
 }
 
 function drawSlot(type, left, bottom, color, accentColor, icons) {
-  const anchorX = render.width * (left ? 0.24 : 0.76);
-  const primaryY = render.height * (bottom ? 0.684 : 0.197);
-  const secondaryY = render.height * (bottom ? 0.763 : 0.277);
-  const singleY = render.height * (bottom ? 0.724 : 0.237);
-  const batteryY = render.height * (bottom ? 0.742 : 0.217);
-  const gap = render.width * 0.02;
+  // Round 2 spreads the slots 8 px wider than Time 2: the circle has spare
+  // width at these rows, and a wide temperature beside a five-digit step count
+  // would otherwise touch.
+  const anchorX = ROUND ? render.width / 2 + (left ? -60 : 60) :
+    render.width * (left ? 0.24 : 0.76);
+  const primaryY = layoutY(bottom ? 0.684 : 0.197);
+  const secondaryY = layoutY(bottom ? 0.763 : 0.277);
+  const singleY = layoutY(bottom ? 0.724 : 0.237);
+  const batteryY = layoutY(bottom ? 0.742 : 0.217);
+  const gap = LAYOUT_WIDTH * 0.02;
 
   function metric(value, icon, y, tracking, iconColor, metricIconFont, fog) {
     metricIconFont = metricIconFont || iconFont;
@@ -359,11 +384,11 @@ function drawSlot(type, left, bottom, color, accentColor, icons) {
   }
   else if (type === SLOT_TYPE.WATCH_BATTERY || type === SLOT_TYPE.PHONE_BATTERY) {
     const phone = type === SLOT_TYPE.PHONE_BATTERY;
-    const character = phone ? (phoneConnected ? "E" : "B") : "A";
+    const character = phone ? (phoneConnected ? "E" : "B") : ROUND ? "C" : "A";
     const font = phone && phoneConnected ? iconFont : pebbleIconFont;
     const iconWidth = render.getTextWidth(character, font);
     const batteryWidth = 37;
-    const batteryGap = render.width * 0.025;
+    const batteryGap = LAYOUT_WIDTH * 0.025;
     const batteryX = left ? anchorX + iconWidth / 2 + batteryGap :
       anchorX - iconWidth / 2 - batteryGap - batteryWidth;
     const percent = phone ? phonePercent : watchPercent;
@@ -402,7 +427,7 @@ function draw(event) {
   // small optical correction to center the actual numerals on the display.
   drawTime(now, textColor);
   const date = DAYS[now.getDay()] + " " + String(now.getDate()).padStart(2, "0") + " " + MONTHS[now.getMonth()];
-  drawCentered(date, dateFont, clockColor, render.width / 2, render.height * 0.59);
+  drawCentered(date, dateFont, clockColor, render.width / 2, layoutY(0.59));
   drawSlot(Number(settings.TOP_LEFT_TYPE), true, false,
     colorFromValue(settings.COLOR_TOP_LEFT), heartColor, icons);
   drawSlot(Number(settings.TOP_RIGHT_TYPE), false, false,

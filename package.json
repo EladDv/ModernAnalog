@@ -1,14 +1,15 @@
 {
   "name": "modern-analog",
-  "description": "A customizable hybrid digital watchface for Pebble Time 2.",
+  "description": "A customizable hybrid digital watchface for Pebble Time 2 and Pebble Round 2.",
   "author": "EladDV",
-  "version": "1.0.3",
+  "version": "1.1.0",
   "license": "Apache-2.0",
   "keywords": [
     "pebble-app",
     "pebble",
     "watchface",
     "emery",
+    "gabbro",
     "alloy"
   ],
   "private": true,
@@ -35,7 +36,8 @@
     "sdkVersion": "3",
     "enableMultiJS": true,
     "targetPlatforms": [
-      "emery"
+      "emery",
+      "gabbro"
     ],
     "watchapp": {
       "watchface": true
@@ -66,6 +68,17 @@
     ],
     "resources": {
       "media": []
-    }
+    },
+    "usesPermissions": [
+      "Location",
+      {
+        "name": "Internet",
+        "parameters": {
+          "domains": [
+            "api.open-meteo.com"
+          ]
+        }
+      }
+    ]
   }
 }

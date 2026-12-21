@@ -32,7 +32,7 @@
         "source": "./assets/mdi-pebble",
         "size": 18,
         "monochrome": true,
-        "characters": "AB"
+        "characters": "ABC"
       }
     ]
   }

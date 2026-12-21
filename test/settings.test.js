@@ -55,3 +55,16 @@ test('toMessage emits only numeric AppMessage values from the schema', function(
   assert.equal(message.COLOR_CLOCK, 0xABCDEF);
   assert.equal(message.TOP_LEFT_TYPE, settings.DEFAULTS.TOP_LEFT_TYPE);
 });
+
+test('watches without a heart-rate sensor show steps instead of heart-rate slots', function() {
+  var defaults = settings.sanitizeSettings({}, false);
+  var saved = settings.sanitizeSettings({ TOP_LEFT_TYPE: 4, TOP_RIGHT_TYPE: 2 }, false);
+  var values = settings.topSlotOptions(false).map(function(option) { return option.value; });
+
+  assert.equal(defaults.TOP_LEFT_TYPE, 1);
+  assert.equal(defaults.TOP_RIGHT_TYPE, 3);
+  assert.equal(saved.TOP_LEFT_TYPE, 3);
+  assert.equal(saved.TOP_RIGHT_TYPE, 3);
+  assert.deepEqual(values, [1, 3]);
+  assert.equal(settings.topSlotOptions(true).length, settings.TOP_SLOT_OPTIONS.length);
+});

@@ -1,11 +1,27 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.0] - 2026-12-21
+
+### Added
+
+- Pebble Round 2 (Gabbro) support. The minute rim and numerals follow the
+  circular edge, and the center content keeps the Pebble Time 2 layout.
+- Pebble Round 2 has no heart-rate sensor, so its corners offer weather and
+  steps, and saved heart-rate choices show steps.
+- Pebble Round 2 shows a round watch icon beside the watch battery. The icon
+  follows the display shape, so Pebble Time 2 keeps its rectangular watch.
+
+### Changed
+
+- Built with Pebble SDK 4.44. The app declares the Location permission and
+  Internet access to `api.open-meteo.com`, which SDK 4.44 apps need for weather.
 
 ### Fixed
 
 - Fixed an Alloy `output_begin failed` crash at startup when the watch's phone
   data request met a busy AppMessage outbox.
+- The watch icon now sits as close to its battery bar as the phone icon does.
+  The Material Design Icons glyphs drew at the left of a wide, empty advance.
 
 ## [1.0.3] - 2026-07-17
 
